@@ -1,74 +1,53 @@
 # Online Bookstore Telegram Bot
 
-A university database course demonstration. A public, read-only Telegram catalog backed by PostgreSQL on Neon and a Flask webhook on Vercel, using pyTelegramBotAPI and Psycopg.
+A database course project. The bot lets Telegram users browse and search a bookstore catalog. It uses Python, Flask, pyTelegramBotAPI and PostgreSQL (Neon). The webhook runs on Vercel.
 
-## Database design
+## Database
 
-Based on the supplied six-page Phase 3 design. Exactly twelve entities are mapped to lower snake_case PostgreSQL names:
+The schema follows the Phase 3 design and contains 12 tables:
 
-| Phase 3 | SQL table |
-|---|---|
-| Customer | customer |
-| CustomerAddress | customer_address |
-| Publisher | publisher |
-| Book | book |
-| Author | author |
-| BookAuthor | book_author |
-| Category | category |
-| BookCategory | book_category |
-| Orders | orders |
-| OrderItem | order_item |
-| Payment | payment |
-| Shipment | shipment |
+`customer`, `customer_address`, `publisher`, `book`, `author`, `book_author`, `category`, `book_category`, `orders`, `order_item`, `payment`, `shipment`.
 
-The schema preserves all documented attributes, data types, key relationships, composite keys, conditional columns and cardinalities. Identity generation is used for BIGINT entity IDs; money uses NUMERIC(18,0) in Iranian rials. Where the source only marked a CHECK without defining allowed values, the approved demo implementation uses English statuses, ten-digit postal codes, ISBN checksum validation and positive publication years. The category self-reference rejects cycles. Deferred constraint triggers check the one-or-more links at transaction commit.
+Table and column names use snake_case. IDs are BIGINT and prices are stored in Iranian rials. The schema checks ISBNs, statuses, postal codes, publication years and relationships between tables. Deferred constraints check required related rows at the end of each transaction.
 
-The PostgreSQL seed contains 12 real book editions, 12 credited authors, eight publisher imprints, 12 example categories and fictional operational records, with a multiple-author book and both available and out-of-stock items. See [DATA_SOURCES.md](DATA_SOURCES.md).
+The catalog has 12 books, 12 authors, 8 publisher imprints and 12 categories. Book metadata comes from publisher listings; prices, stock and transaction records are sample data. See [DATA_SOURCES.md](DATA_SOURCES.md).
 
-## Architecture
-
-```text
-Telegram user → Telegram Bot API → Vercel Flask /webhook
-    → synchronous pyTelegramBotAPI handler → parameterized SQL
-    → Neon PostgreSQL → formatted Telegram message
-```
+## Commands
 
 | Command | Description |
 |---|---|
-| /start | Welcome |
-| /help | Command reference |
-| /books [page] | ID, title, author, price, quantity |
-| /book <id> | Full bibliographic and inventory information |
-| /search <text> | Title, author or ISBN search |
-| /authors [page] | Authors with active book counts |
-| /publishers [page] | Publishers with active book counts |
-| /categories [page] | Categories, parent and book counts |
-| /available [page] | In-stock titles |
-| /stats | Catalog counts and stock summary |
+| `/start` | Welcome message |
+| `/help` | List of commands |
+| `/books [page]` | List books |
+| `/book <id>` | Book details |
+| `/search <text>` | Search by title, author or ISBN |
+| `/authors [page]` | List authors |
+| `/publishers [page]` | List publishers |
+| `/categories [page]` | List categories |
+| `/available [page]` | Books in stock |
+| `/stats` | Catalog statistics |
 
-## Deployment, step by step
+Telegram sends updates to the Flask webhook, which calls the command handler. The handler queries PostgreSQL and sends the result back to Telegram.
 
-### 1. BotFather
+## Setup
 
-In the Telegram client open [@BotFather](https://t.me/BotFather), enter /newbot, use display name **Online Bookstore** and choose an available username ending in bot. Copy the token privately; it is a credential. Do not commit it, share a screenshot of it, or send it in chat.
+### BotFather
 
-### 2. Neon
+Open [@BotFather](https://t.me/BotFather) in Telegram and run /newbot. Set the display name to Online Bookstore, choose a username ending in bot, and keep the token private.
 
-Create a free project named online-bookstore at [Neon](https://neon.com/). Choose PostgreSQL and a suitable nearby region, then open its SQL Editor with the database owner's role.
+### Neon
 
-Run the complete contents of sql/schema.sql once, then sql/seed.sql once, each against the same fresh database. These scripts create and populate data; the deployed bot itself is strictly read-only.
+Create a PostgreSQL project at [Neon](https://neon.com/). In the SQL Editor, run `sql/schema.sql`, then `sql/seed.sql` once on a fresh database.
 
-Create an ordinary PostgreSQL role, not a Neon superuser role and not an owner. In an owner SQL session:
+Create a separate login role as the database owner:
 
 ```sql
 CREATE ROLE bookstore_bot LOGIN;
 ```
 
-Set a strong random password securely using an authorized PostgreSQL client (psql's interactive `\password bookstore_bot` is suitable). Alternatively create the role and set its password in a private SQL session; do not save credentials in a tracked file. Run sql/permissions.sql as owner. Check that the ordinary role has no administrative role memberships or inherited private-table access.
+Set a password privately (for example, using `\password bookstore_bot` in psql). Run `sql/permissions.sql` as the owner. Use a pooled connection URL for this role, not the database owner. The URL must use TLS.
 
-Obtain a pooled Neon connection URL for that role (host containing -pooler, TLS enabled), with database and username matching the project. Set DATABASE_URL to that URL. Do not use the project owner's URL in Vercel. The restricted role can SELECT only the six catalog tables, never customer, address, order, payment or shipment data.
-
-To confirm the role:
+Check the role's permissions:
 
 ```sql
 SELECT has_table_privilege('bookstore_bot', 'book', 'SELECT') AS catalog_allowed,
@@ -76,82 +55,73 @@ SELECT has_table_privilege('bookstore_bot', 'book', 'SELECT') AS catalog_allowed
        has_table_privilege('bookstore_bot', 'customer', 'SELECT') AS customer_allowed;
 ```
 
-Expected: true, false, false.
+Expected results: true, false, false. The role must not have inherited administrative or private-table access.
 
-### 3. Local environment
+### Local setup
 
-Use Python 3.12. On Windows PowerShell:
+Python 3.12 is used. In PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-```
-
-Fill in the local .env privately. Create a webhook secret using:
-
-```powershell
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Set BOT_TOKEN, DATABASE_URL and WEBHOOK_SECRET; leave WEBHOOK_URL empty until the deployment URL is known. The same three secret values must be configured in Vercel, never uploaded to GitHub. Start the development server and test the health endpoint:
+Enter the BotFather token, Neon connection URL and generated webhook secret in `.env`. Leave WEBHOOK_URL empty until Vercel deployment. Do not commit `.env` or disclose its values.
+
+To run Flask locally:
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Visit http://127.0.0.1:5000/; expected JSON: {"service":"Online Bookstore","status":"ok"}.
+Open http://127.0.0.1:5000/. It should return a JSON status of `ok`.
 
-### 4. GitHub public repository
+### GitHub
 
-Create a new public repository named online-bookstore-bot. Upload only source files and documentation. Verify .env is ignored before pushing:
+Create a public repository named online-bookstore-bot. For a new local repository:
 
 ```powershell
 git init
 git add .
 git status --short
-git commit -m "Implement read-only Online Bookstore Telegram bot"
+git commit -m "Initial commit"
 git branch -M main
 git remote add origin https://github.com/YOUR_USERNAME/online-bookstore-bot.git
 git push -u origin main
 ```
 
-Do not upload the supplied course PDF, credentials, local PostgreSQL test files or virtual environment.
+Check that credentials, the virtual environment and local database files are not tracked before pushing.
 
-### 5. Vercel
+### Vercel
 
-Sign up with GitHub at [Vercel](https://vercel.com/). Import the repository, select Flask if needed (Vercel auto-detects the root app.py and Flask dependency), configure the following production environment variables, and deploy:
+Import the GitHub repository at [Vercel](https://vercel.com/) and deploy the Flask app. Add these environment variables:
 
-- BOT_TOKEN: BotFather token
-- DATABASE_URL: restricted role's pooled Neon URL
-- WEBHOOK_SECRET: generated token
+- BOT_TOKEN
+- DATABASE_URL
+- WEBHOOK_SECRET
 
-Choose the production HTTPS domain, not an authenticated preview domain. The root path must return the health response without authentication.
+Use the same values as in the local `.env`. Check that the production HTTPS address returns the health response without authentication.
 
-### 6. Register webhook
+### Webhook
 
-Update the local .env WEBHOOK_URL value to https://YOUR-DEPLOYMENT.vercel.app/webhook, with the same webhook secret as Vercel. Run:
+Set WEBHOOK_URL in the local `.env` to the production URL with /webhook at the end. Run:
 
 ```powershell
 .\.venv\Scripts\python.exe register_webhook.py
 ```
 
-This registers all ten BotFather menu commands via Telegram's Bot API, sets the HTTPS webhook with a secret token, and verifies the returned URL. Do not run polling concurrently with the webhook. Send /start, /books, /book 1, /search Orwell and /stats in Telegram.
+This sets the command list and registers the webhook with Telegram. Do not run polling at the same time. Try /start, /books, /book 1, /search Orwell and /stats.
 
-## Testing
+## Tests
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Command tests run without third-party dependencies. Flask webhook tests run when the dependencies are installed. For a live PostgreSQL test, provision a disposable database with schema.sql and seed.sql, set TEST_DATABASE_URL to its restricted role URL, and run tests again. Never point destructive schema tests at a real production database.
+For webhook tests, install the dependencies first. The database integration tests need a separate test database populated with the schema and seed, and its restricted connection URL in TEST_DATABASE_URL. See [TEST_RESULTS.md](TEST_RESULTS.md) for the initial test results.
 
-## Safety and limitations
+## Scope
 
-- Read-only transactions, static SQL and bound input parameters.
-- An ordinary database role limited to catalog SELECT statements.
-- Webhook authentication through Telegram's secret-token header.
-- Public bot exposes only book catalog information. It does not retrieve accounts, addresses, orders, payments or shipments.
-- No purchases, customer authentication, messaging beyond command replies, or changes to the database.
-- All book prices, inventory counts and other business transactions are fictional demo data.
-- For a production commercial service, add stronger rate limits, monitoring and a real inventory data source.
+The bot is read-only. It uses parameterized SQL, read-only transactions, a restricted database role and a webhook secret. It does not expose customer, address, order, payment or shipment records. Purchases and account management are not implemented.

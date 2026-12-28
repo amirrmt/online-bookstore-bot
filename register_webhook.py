@@ -1,4 +1,4 @@
-"""Run locally once after Vercel deployment. Reads secrets from .env."""
+"""Register the Telegram webhook after deployment."""
 import os
 import re
 from dotenv import load_dotenv

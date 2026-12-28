@@ -1,6 +1,6 @@
 # Catalog data sources
 
-The catalog contains twelve real editions. ISBNs, titles, credited authors, publisher imprints, publication years and page counts are taken from the publisher's listing for the specified ISBN; years refer to the listed publication, not necessarily the work's first publication. Short descriptions and author biographies are original summaries, not copied publisher descriptions.
+The book information comes from the publisher listings below. Publication years and page counts refer to the listed editions, not necessarily the first edition. Book descriptions and author biographies are brief summaries.
 
 | Title | ISBN | Edition publication / pages | Publisher | Source |
 |---|---|---|---|---|
@@ -17,8 +17,8 @@ The catalog contains twelve real editions. ISBNs, titles, credited authors, publ
 | Project Hail Mary | 9780593135204 | 2021 / 496 | Ballantine Books | [Publisher listing](https://www.penguinrandomhouse.com/books/611060/project-hail-mary-movie-tie-in-by-andy-weir/hardcover/) |
 | Think Again | 9781984878120 | 2023 / 320 | Penguin Books | [Publisher listing](https://www.penguinrandomhouse.com/books/607660/think-again-by-adam-grant/) |
 
-All eight publisher imprints belong to Penguin Random House; the required phone and website columns use the group's public support contact, not distinct imprint telephone numbers: [PRH customer service](https://permissions.penguinrandomhouse.com/faqs.php/contact_us.php).
+All eight imprints belong to Penguin Random House. The phone number and website use the group's shared contact details: [PRH customer service](https://permissions.penguinrandomhouse.com/faqs.php/contact_us.php).
 
-The PDF requires a positive edition number but the publisher listings do not always specify a numbered edition. The seed uses 1 as a local catalog convention for otherwise unnumbered editions; Frankenstein uses 3 because its listing identifies the underlying 1831 third edition. These numbers must not be interpreted as separately verified publishing-edition claims.
+The database requires a positive edition number. When a listing does not specify a number, the seed uses 1. Frankenstein uses 3 because the listing refers to the 1831 third edition. The default numbers are not verified edition numbers.
 
-All prices (Iranian rials), availability, inventory quantities, demo customers, orders, payments, shipping data, and category assignments are invented for the course demonstration. They are not real retail offers or personal data.
+Prices (IRR), stock, category assignments, customers, orders, payments and shipments are sample data. They are not real offers or personal information.

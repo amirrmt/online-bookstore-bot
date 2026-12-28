@@ -1,14 +1,14 @@
-# Local verification
+# Test results
 
-Verified with PostgreSQL 18.4 in a fresh, disposable local cluster on December 26, 2026.
+Initial local tests: December 26, 2026 (PostgreSQL 18.4).
 
-- Exact table count: 12.
+- Schema: 12 tables.
 - Seed: 12 real bibliographic editions, 12 credited authors, 8 imprints, 12 catalog categories; fictional operational records.
-- All eight catalog query methods executed against the seeded PostgreSQL data successfully, including parameter-shaped search inputs, a multi-author book, and aggregate statistics.
-- All ten Telegram command handlers exercised against the SQL-backed test adapter; pagination and validation were also tested.
-- All 15 dependency-free Python unit tests passed.
-- All ten negative database constraint tests rejected the invalid operation: mismatched customer/address, duplicate successful payment, duplicate shipment, negative stock, invalid ISBN, no book author, no book category, no order items, category cycle, bad status.
+- All 8 catalog queries passed, including searches, multiple authors and statistics.
+- All 10 command handlers were tested with the SQL-backed adapter, including pagination and input validation.
+- Python unit tests: 15 passed.
+- Database constraints: all 10 invalid operations were rejected: mismatched customer/address, duplicate successful payment, duplicate shipment, negative stock, invalid ISBN, no book author, no book category, no order items, category cycle, bad status.
 - Catalog role: SELECT permitted on catalog; write and private customer SELECT denied.
 - Python compilation passed.
 
-The local Python package install was blocked by the environment's network/DNS restriction. Four Flask/webhook tests and three direct Psycopg integration tests were skipped. SQL integration was tested using PostgreSQL's native psql client and an injected query executor, not the actual Psycopg runtime. Live Telegram, Neon, Vercel and GitHub deployment still require validation after account configuration.
+Package installation was blocked by a network/DNS error, so 4 webhook tests and 3 Psycopg integration tests were skipped. SQL tests used psql and a test query executor instead of Psycopg. These results cover local testing only, not the live deployment.

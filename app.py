@@ -1,4 +1,4 @@
-"""Vercel-compatible Flask application; Telegram webhook is the only bot entrypoint."""
+"""Flask webhook for Telegram."""
 import hmac
 import os
 import json
@@ -35,7 +35,7 @@ def create_app(bot_factory=create_bot):
             update = telebot.types.Update.de_json(json.dumps(payload))
             bot_factory(token).process_new_updates([update])
         except Exception:
-            # No exception text: SDK exceptions may include sensitive URL/token details.
+            # Do not return error details containing credentials.
             return {"error": "Unable to process update"}, 503
         return {"ok": True}
 
